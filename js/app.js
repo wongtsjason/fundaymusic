@@ -1,34 +1,39 @@
-/* Stepped open-day wizard. Later answers stay when an earlier choice changes. */
+/* Stepped open-day wizard. Later answers stay when an earlier choice changes.
+   YouTube examples are listening references only and never enter the Style text. */
 
-const STORAGE_KEY = "woshi-xiege-workshop";
+const STORAGE_KEY = "woshi-xiege-workshop-v2";
+const REQUIRED_STEPS = 8;
 
-const GENRE_EN = {
-  cantopop: "Cantopop",
-  kpop: "K-pop",
-  folk: "folk",
-  ballad: "ballad",
-  lightpop: "upbeat pop",
-  rock: "rock",
+const GENRE_LEAD = {
+  cantopop: "A polished Hong Kong Cantopop song",
+  kpop: "A bright, modern K-pop track",
+  folk: "An acoustic folk song",
+  ballad: "A sentimental ballad",
+  lightpop: "A light, cheerful pop song",
+  rock: "A driving, family-friendly rock song",
 };
 
-const GENRE_ZH = {
-  cantopop: "粵語流行",
-  kpop: "K-Pop",
-  folk: "民謠",
-  ballad: "抒情",
-  lightpop: "輕快流行",
-  rock: "搖滾",
+const TEMPO = {
+  slow: "at a slow tempo around 72 BPM, with an unhurried groove and room between phrases",
+  mid: "at a mid-tempo around 100 BPM, with a steady, natural groove",
+  fast: "at a bright tempo around 128 BPM, with a lively forward groove",
 };
 
-const INSTRUMENTS = [
-  ["acoustic", "acoustic guitar"],
-  ["electric", "electric guitar"],
-  ["piano", "piano"],
-  ["violin", "violin"],
-  ["synth", "synthesizer"],
-  ["drums", "drum kit"],
-  ["harmonica", "harmonica"],
-];
+const VOCAL = {
+  male: "A clear male vocal",
+  female: "A warm female vocal",
+  duet: "Male and female vocals",
+};
+
+const INSTRUMENT_ROLE = {
+  acoustic: "acoustic guitar as the harmonic bed",
+  electric: "electric guitar for colour and lift",
+  piano: "piano for melodic support",
+  violin: "violin for lyrical lines",
+  synth: "synthesizer for atmosphere",
+  drums: "drum kit for the groove",
+  harmonica: "harmonica as a simple melodic colour",
+};
 
 const INSTRUMENT_ZH = {
   acoustic: "木結他",
@@ -40,30 +45,50 @@ const INSTRUMENT_ZH = {
   harmonica: "口琴",
 };
 
-const TEMPO_EN = {
-  slow: "slow tempo 72 BPM",
-  mid: "mid-tempo 100 BPM",
-  fast: "fast tempo 128 BPM",
-};
-
 const MOOD_EN = {
   warm: "warm",
   grateful: "grateful",
   happy: "cheerful",
   moved: "touching",
-  lively: "energetic",
+  lively: "lively",
+  nostalgic: "nostalgic",
+  calm: "calm",
+  hopeful: "hopeful",
+  sweet: "sweet",
+  tender: "tender",
+  inspiring: "inspiring",
+  festive: "festive",
+  longing: "wistful",
+  passionate: "passionate",
+  soft: "soft",
 };
 
-const LANG_EN = {
-  yue: "Cantonese vocals",
-  cmn: "Mandarin vocals",
-};
+const MOOD_ORDER = [
+  "warm",
+  "grateful",
+  "happy",
+  "moved",
+  "lively",
+  "nostalgic",
+  "calm",
+  "hopeful",
+  "sweet",
+  "tender",
+  "inspiring",
+  "festive",
+  "longing",
+  "passionate",
+  "soft",
+];
 
-const STEP_NAMES = ["歌種", "樂器", "速度", "氛圍", "語言", "歌詞", "結果"];
+const STEP_NAMES = ["歌種", "樂器", "速度", "編曲", "氛圍", "語言", "人聲", "歌詞", "結果"];
 
 const steps = [...document.querySelectorAll(".step")];
 const stepperItems = [...document.querySelectorAll(".stepper-item")];
 const lyricsInput = document.getElementById("lyrics");
+const instrumentExtraInput = document.getElementById("instrument-extra");
+const moodExtraInput = document.getElementById("mood-extra");
+const emphasisInput = document.getElementById("emphasis");
 const lineCount = document.getElementById("line-count");
 const lyricsReady = document.getElementById("lyrics-ready");
 const instrumentCount = document.getElementById("instrument-count");
@@ -75,13 +100,6 @@ const progressCount = document.getElementById("progress-count");
 const live = document.getElementById("live");
 const resetBtn = document.getElementById("reset");
 
-const audioMap = {};
-document.querySelectorAll("audio[data-id]").forEach((audio) => {
-  audioMap[audio.dataset.id] = audio;
-});
-
-let playingId = null;
-let playToken = 0;
 let seenReveal = 0;
 let booted = false;
 let lastStepperIndex = -1;
@@ -92,6 +110,7 @@ let resetArmed = false;
 let resetTimer = 0;
 
 const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+const textFieldIds = new Set(["lyrics", "instrument-extra", "mood-extra", "emphasis"]);
 
 function announce(message) {
   live.textContent = "";
@@ -100,48 +119,107 @@ function announce(message) {
   }, 30);
 }
 
+function checkedValue(name) {
+  return document.querySelector(`input[name="${name}"]:checked`)?.value || "";
+}
+
 function readState() {
-  const checked = (name) =>
-    document.querySelector(`input[name="${name}"]:checked`)?.value || "";
   return {
-    genre: checked("genre"),
+    genre: checkedValue("genre"),
     instruments: [...document.querySelectorAll('input[name="instrument"]:checked')].map(
       (el) => el.value
     ),
-    tempo: checked("tempo"),
-    mood: checked("mood"),
-    language: checked("language"),
+    instrumentExtra: instrumentExtraInput.value,
+    tempo: checkedValue("tempo"),
+    arrangement: checkedValue("arrangement"),
+    moods: MOOD_ORDER.filter((id) =>
+      document.querySelector(`input[name="mood"][value="${id}"]`)?.checked
+    ),
+    moodExtra: moodExtraInput.value,
+    language: checkedValue("language"),
+    vocal: checkedValue("vocal"),
     lyrics: lyricsInput.value,
+    emphasis: emphasisInput.value,
   };
 }
 
 function validityOf(state) {
   return [
     Boolean(state.genre),
-    state.instruments.length > 0,
+    state.instruments.length > 0 || state.instrumentExtra.trim().length > 0,
     Boolean(state.tempo),
-    Boolean(state.mood),
+    Boolean(state.arrangement),
+    state.moods.length > 0 || state.moodExtra.trim().length > 0,
     Boolean(state.language),
+    Boolean(state.vocal),
     state.lyrics.trim().length > 0,
   ];
 }
 
 function currentIndex(flags) {
   const missing = flags.findIndex((ok) => !ok);
-  return missing === -1 ? 6 : missing;
+  return missing === -1 ? REQUIRED_STEPS : missing;
+}
+
+function joinList(items) {
+  if (items.length <= 1) return items[0] || "";
+  if (items.length === 2) return `${items[0]} and ${items[1]}`;
+  return `${items.slice(0, -1).join(", ")}, and ${items[items.length - 1]}`;
+}
+
+function productionSentence(arrangement, tempo) {
+  if (arrangement === "clean" && tempo === "slow") {
+    return "The mix is intimate and radio-ready: the vocal sits forward in a warm, spacious space, with a light touch and no dense production.";
+  }
+  if (arrangement === "clean") {
+    return "The mix is clean and radio-ready, with a clear vocal, gentle polish, and enough air that the track feels fresh rather than busy.";
+  }
+  if (tempo === "slow") {
+    return "The mix is warm, polished, and spacious, with a fuller instrumental bed, a controlled low end, and the vocal still in front.";
+  }
+  return "The mix is full and radio-ready, energetic but controlled, with a polished sheen and the vocal kept easy to follow.";
 }
 
 function buildStyle(state) {
-  const instruments = INSTRUMENTS.filter(([id]) => state.instruments.includes(id)).map(
-    ([, en]) => en
-  );
+  const roles = state.instruments.map((id) => INSTRUMENT_ROLE[id]).filter(Boolean);
+  const extraInst = state.instrumentExtra.trim();
+  const moodWords = state.moods.map((id) => MOOD_EN[id]).filter(Boolean);
+  const extraMood = state.moodExtra.trim();
+  const emphasis = state.emphasis.trim();
+  const rich = state.arrangement === "rich";
+  const lang = state.language === "cmn" ? "Mandarin" : "Cantonese";
+  const vocalLead = VOCAL[state.vocal] || "The vocal";
+  const vocalTail =
+    state.vocal === "duet"
+      ? `sing in ${lang} as a close duet, sincere and conversational, for a short thank-you to family.`
+      : `sings in ${lang}, sincere and close, for a short thank-you to family.`;
+
+  const arrange = rich
+    ? "in a full, layered arrangement where the parts support one another and the vocal stays easy to follow"
+    : "in a clean, uncluttered arrangement where each part has a clear role and the vocal is never crowded";
+  let instruments;
+  if (roles.length && extraInst) {
+    instruments = `Use ${joinList(roles)}, and also include ${extraInst}, ${arrange}.`;
+  } else if (roles.length) {
+    instruments = `Use ${joinList(roles)}, ${arrange}.`;
+  } else {
+    instruments = `Use these instruments: ${extraInst}, ${arrange}.`;
+  }
+
+  let mood = moodWords.length
+    ? `The mood is ${joinList(moodWords)}, in the spirit of a sincere thank-you to family`
+    : "The mood is a sincere thank-you to family";
+  if (extraMood) mood += `, with this extra feeling: ${extraMood}`;
+  if (emphasis) mood += `, and with this detail brought forward: ${emphasis}`;
+  mood += ".";
+
   return [
-    GENRE_EN[state.genre],
-    ...instruments,
-    TEMPO_EN[state.tempo],
-    MOOD_EN[state.mood],
-    LANG_EN[state.language],
-  ].join(", ");
+    `${GENRE_LEAD[state.genre]} ${TEMPO[state.tempo]}.`,
+    `${vocalLead} ${vocalTail}`,
+    instruments,
+    mood,
+    productionSentence(rich ? "rich" : "clean", state.tempo),
+  ].join(" ");
 }
 
 function buildLyrics(raw) {
@@ -170,34 +248,18 @@ function paintSelections() {
     const input = el.querySelector("input");
     el.classList.toggle("is-selected", Boolean(input && input.checked));
   });
-  document.querySelectorAll(".choice").forEach((row) => {
-    const id = row.querySelector(".play-btn")?.dataset.audio;
-    row.classList.toggle("is-playing", id === playingId);
-  });
-}
-
-function paintAudioButtons() {
-  document.querySelectorAll(".play-btn").forEach((button) => {
-    const on = button.dataset.audio === playingId;
-    const name = GENRE_ZH[button.dataset.audio] || "預覽";
-    button.setAttribute("aria-pressed", on ? "true" : "false");
-    button.setAttribute("aria-label", on ? `停止播放${name}` : `試聽${name}，約 8 秒`);
-  });
-  paintSelections();
 }
 
 function paintInstrumentSummary(state) {
-  if (!state.instruments.length) {
-    instrumentCount.textContent = "尚未選擇。";
-    return;
-  }
   const names = state.instruments.map((id) => INSTRUMENT_ZH[id] || id);
-  instrumentCount.textContent = `已選：${names.join("、")}`;
+  const extra = state.instrumentExtra.trim();
+  if (extra) names.push(extra);
+  instrumentCount.textContent = names.length ? `已選：${names.join("、")}` : "尚未選擇。";
 }
 
 function updateResult(state, flags) {
   const ready = flags.every(Boolean);
-  lyricsReady.hidden = !flags[5];
+  lyricsReady.hidden = !flags[7];
   if (!ready) {
     latestStyle = "";
     latestLyrics = "";
@@ -212,10 +274,11 @@ function updateResult(state, flags) {
 }
 
 function updateStepper(current) {
-  const done = Math.min(current, 6);
-  progressCount.textContent = `${done}／6`;
-  progressBar.style.width = `${(done / 6) * 100}%`;
+  const done = Math.min(current, REQUIRED_STEPS);
+  progressCount.textContent = `${done}／${REQUIRED_STEPS}`;
+  progressBar.style.width = `${(done / REQUIRED_STEPS) * 100}%`;
   progress.setAttribute("aria-valuenow", String(done));
+  progress.setAttribute("aria-valuemax", String(REQUIRED_STEPS));
   stepperItems.forEach((item, index) => {
     const isCurrent = index === current;
     item.classList.toggle("is-current", isCurrent);
@@ -254,7 +317,7 @@ function update(options = {}) {
   if (!booted) {
     seenReveal = revealCount;
   } else if (revealCount > seenReveal) {
-    const typing = document.activeElement === lyricsInput;
+    const typing = textFieldIds.has(document.activeElement?.id);
     if (!typing) {
       steps[current].scrollIntoView({
         behavior: reduceMotion ? "auto" : "smooth",
@@ -300,58 +363,19 @@ function restore() {
       if (typeof value === "string") check("instrument", value);
     });
   }
+  if (typeof data.instrumentExtra === "string") instrumentExtraInput.value = data.instrumentExtra;
   if (typeof data.tempo === "string") check("tempo", data.tempo);
-  if (typeof data.mood === "string") check("mood", data.mood);
-  if (typeof data.language === "string") check("language", data.language);
-  if (typeof data.lyrics === "string") lyricsInput.value = data.lyrics;
-}
-
-function haltAudio() {
-  playToken += 1;
-  Object.values(audioMap).forEach((audio) => {
-    audio.pause();
-    audio.currentTime = 0;
-  });
-  playingId = null;
-  paintAudioButtons();
-}
-
-function togglePreview(id) {
-  const audio = audioMap[id];
-  if (!audio) return;
-  if (playingId === id) {
-    haltAudio();
-    announce("已停止播放");
-    return;
-  }
-  haltAudio();
-  const name = GENRE_ZH[id] || "預覽";
-  try {
-    audio.currentTime = 0;
-  } catch (err) {
-    /* If the file is missing, play() reports it below. */
-  }
-  playingId = id;
-  paintAudioButtons();
-  const token = playToken;
-  let pending;
-  try {
-    pending = audio.play();
-  } catch (err) {
-    playingId = null;
-    paintAudioButtons();
-    announce("這段示範暫時未能播放");
-    return;
-  }
-  announce(`正在播放${name}`);
-  if (pending && typeof pending.catch === "function") {
-    pending.catch(() => {
-      if (playToken !== token) return;
-      playingId = null;
-      paintAudioButtons();
-      announce("這段示範暫時未能播放");
+  if (typeof data.arrangement === "string") check("arrangement", data.arrangement);
+  if (Array.isArray(data.moods)) {
+    data.moods.forEach((value) => {
+      if (typeof value === "string") check("mood", value);
     });
   }
+  if (typeof data.moodExtra === "string") moodExtraInput.value = data.moodExtra;
+  if (typeof data.language === "string") check("language", data.language);
+  if (typeof data.vocal === "string") check("vocal", data.vocal);
+  if (typeof data.lyrics === "string") lyricsInput.value = data.lyrics;
+  if (typeof data.emphasis === "string") emphasisInput.value = data.emphasis;
 }
 
 function selectElementText(el) {
@@ -411,13 +435,15 @@ async function onCopy(button) {
 }
 
 function resetAll() {
-  haltAudio();
   document
     .querySelectorAll('input[type="radio"], input[type="checkbox"]')
     .forEach((input) => {
       input.checked = false;
     });
   lyricsInput.value = "";
+  instrumentExtraInput.value = "";
+  moodExtraInput.value = "";
+  emphasisInput.value = "";
   try {
     sessionStorage.removeItem(STORAGE_KEY);
   } catch (err) {
@@ -432,10 +458,8 @@ document.querySelectorAll('input[type="radio"], input[type="checkbox"]').forEach
   input.addEventListener("change", () => update());
 });
 
-lyricsInput.addEventListener("input", () => update());
-
-document.querySelectorAll(".play-btn").forEach((button) => {
-  button.addEventListener("click", () => togglePreview(button.dataset.audio));
+[lyricsInput, instrumentExtraInput, moodExtraInput, emphasisInput].forEach((field) => {
+  field.addEventListener("input", () => update());
 });
 
 document.querySelectorAll(".copy-btn").forEach((button) => {
@@ -450,22 +474,6 @@ stepperItems.forEach((item) => {
     const target = document.getElementById(item.dataset.target);
     if (!target || target.hidden) return;
     target.scrollIntoView({ behavior: reduceMotion ? "auto" : "smooth", block: "start" });
-  });
-});
-
-Object.entries(audioMap).forEach(([id, audio]) => {
-  const clearIfCurrent = () => {
-    if (playingId !== id) return;
-    playingId = null;
-    paintAudioButtons();
-  };
-  audio.addEventListener("ended", clearIfCurrent);
-  audio.addEventListener("timeupdate", () => {
-    if (audio.currentTime >= 9.95) {
-      audio.pause();
-      audio.currentTime = 0;
-      clearIfCurrent();
-    }
   });
 });
 
