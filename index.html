@@ -87,7 +87,7 @@
             </button>
             <button type="button" class="stepper-item" data-target="step-lyrics" disabled>
               <span class="stepper-num">8</span>
-              <span class="stepper-label">歌詞</span>
+              <span class="stepper-label">寫詞</span>
             </button>
             <button type="button" class="stepper-item" data-target="step-result" disabled>
               <span class="stepper-num">9</span>
@@ -342,15 +342,15 @@
           <div class="step-head">
             <span class="step-index">8</span>
             <div>
-              <h2 id="step-lyrics-title">歌詞</h2>
-              <p>由起點寫成一首完整的歌，感謝屋企人。</p>
+              <h2 id="step-lyrics-title">Gemini 寫詞</h2>
+              <p>音樂選擇已完成。這一頁只用 Gemini 把起點寫成完整歌詞。</p>
             </div>
           </div>
           <ol class="gemini-steps">
-            <li>填「感謝邊個」或你的起點，至少一格。</li>
-            <li>複製提示，打開 Gemini 貼上。</li>
-            <li>把整首歌貼回下面，用自己的話改一次。</li>
-            <li>到結果頁，複製 Style 和 Lyrics 去 Suno Custom。</li>
+            <li>填「感謝邊個」，或寫 1 至 2 句起點。</li>
+            <li>複製提示，打開 Gemini，把提示貼上去。</li>
+            <li>把完整歌詞貼回下面。</li>
+            <li>用自己的話改一次，再去下一步的 Suno 結果。</li>
           </ol>
           <label class="field-label" for="thanks-to">感謝邊個</label>
           <input
@@ -397,7 +397,7 @@
           <p class="line-count" id="line-count" aria-hidden="true">貼上完整歌詞，一句一行。主歌和副歌都可以。</p>
           <label class="field-label extra-label" for="emphasis">想特別強調的感覺或元素</label>
           <input class="text-input" id="emphasis" type="text" maxlength="80" autocomplete="off" placeholder="可留空。例如：副歌亮一點、像睡前輕輕唱" />
-          <p class="ready-note" id="lyrics-ready" hidden>結果已在下面，可以繼續修改歌詞。</p>
+          <p class="ready-note" id="lyrics-ready" hidden>下一步是 Suno 結果。可以繼續改歌詞。</p>
         </section>
 
         <section class="step" id="step-result" hidden aria-labelledby="step-result-title">
@@ -405,7 +405,7 @@
             <span class="step-index">9</span>
             <div>
               <h2 id="step-result-title">結果</h2>
-              <p>兩格會隨你的選擇即時更新。複製後貼到 Suno Custom。</p>
+              <p>寫詞之後才到這裡。兩格貼到 Suno Custom，會隨你的選擇即時更新。</p>
             </div>
           </div>
           <div class="results">

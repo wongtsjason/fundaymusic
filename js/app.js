@@ -4,6 +4,45 @@
 const STORAGE_KEY = "woshi-xiege-workshop-v2";
 const REQUIRED_STEPS = 8;
 
+const GENRE_ZH = {
+  cantopop: "粵語流行",
+  kpop: "K-Pop",
+  folk: "民謠",
+  ballad: "抒情",
+  lightpop: "輕快流行",
+  rock: "搖滾",
+};
+
+const TEMPO_ZH = {
+  slow: "速度較慢",
+  mid: "速度中等",
+  fast: "速度較快",
+};
+
+const VOCAL_ZH = {
+  male: "男聲",
+  female: "女聲",
+  duet: "男女對唱",
+};
+
+const MOOD_ZH = {
+  warm: "溫馨",
+  grateful: "感恩",
+  happy: "開心",
+  moved: "感動",
+  lively: "活力",
+  nostalgic: "懷舊",
+  calm: "平靜",
+  hopeful: "希望",
+  sweet: "甜蜜",
+  tender: "溫柔",
+  inspiring: "勵志",
+  festive: "熱鬧",
+  longing: "思念",
+  passionate: "激昂",
+  soft: "輕柔",
+};
+
 const GENRE_LEAD = {
   cantopop: "A polished Hong Kong Cantopop song",
   kpop: "A bright, modern K-pop track",
@@ -81,7 +120,7 @@ const MOOD_ORDER = [
   "soft",
 ];
 
-const STEP_NAMES = ["歌種", "樂器", "速度", "編曲", "氛圍", "語言", "人聲", "歌詞", "結果"];
+const STEP_NAMES = ["歌種", "樂器", "速度", "編曲", "氛圍", "語言", "人聲", "寫詞", "結果"];
 
 const steps = [...document.querySelectorAll(".step")];
 const stepperItems = [...document.querySelectorAll(".stepper-item")];
@@ -174,16 +213,36 @@ function validityOf(state) {
   ];
 }
 
+function joinZh(items) {
+  if (items.length <= 1) return items[0] || "";
+  if (items.length === 2) return `${items[0]}和${items[1]}`;
+  return `${items.slice(0, -1).join("、")}和${items[items.length - 1]}`;
+}
+
+function musicalChoicesReady(state) {
+  return Boolean(state.genre && state.tempo && state.arrangement && state.language && state.vocal)
+    && (state.instruments.length > 0 || state.instrumentExtra.trim().length > 0)
+    && (state.moods.length > 0 || state.moodExtra.trim().length > 0);
+}
+
 function buildGeminiPrompt(state) {
   const lang = state.language === "cmn" ? "普通話" : "廣東話";
   const who = state.thanksTo.trim();
   const seed = state.seedLines.trim().replace(/\s*\n\s*/g, " ");
+  const moods = state.moods.map((id) => MOOD_ZH[id]).filter(Boolean);
+  const extraMood = state.moodExtra.trim();
+  if (extraMood) moods.push(extraMood);
+  const instruments = state.instruments.map((id) => INSTRUMENT_ZH[id]).filter(Boolean);
+  const extraInst = state.instrumentExtra.trim();
+  if (extraInst) instruments.push(extraInst);
+  const arrangement = state.arrangement === "rich" ? "編曲豐富飽滿" : "編曲簡潔清新";
   let prompt = `請用${lang}寫一首完整歌曲的歌詞，主題是感謝屋企人`;
   if (who) prompt += `，對象是${who}`;
   prompt += "。";
   if (seed) {
     prompt += `請以學生已寫的內容為基礎並加以完成，但保留原意：「${seed}」。`;
   }
+  prompt += `這首歌的音樂方向是：歌種為${GENRE_ZH[state.genre]}，${TEMPO_ZH[state.tempo]}，氛圍${moods.join("、")}，樂器有${joinZh(instruments)}，${VOCAL_ZH[state.vocal]}，${arrangement}。歌詞的節奏和語氣要配合以上風格。`;
   prompt +=
     "歌曲需包含主歌和副歌（可再加第二段主歌）。語氣真誠、淺白，適合親子場合，不要髒話，也不要寫成愛情歌。每句長度盡量相若，像可以唱出來的歌詞。不要解釋，不要加標題或編號，只輸出完整歌詞本身。";
   return prompt;
@@ -505,7 +564,16 @@ document.querySelectorAll('input[type="radio"], input[type="checkbox"]').forEach
 
 copyGeminiBtn.addEventListener("click", async () => {
   const state = readState();
+  if (!musicalChoicesReady(state)) {
+    geminiHint.textContent =
+      "請先完成前面的歌種、樂器、速度、編曲、氛圍、語言和人聲，再複製提示。也可以跳過 Gemini，直接寫歌詞。";
+    geminiHint.hidden = false;
+    announce("請先完成前面的音樂選擇，再複製 Gemini 提示。");
+    return;
+  }
   if (!state.thanksTo.trim() && !state.seedLines.trim()) {
+    geminiHint.textContent =
+      "請先填「感謝邊個」或你的起點，再複製提示。也可以跳過 Gemini，直接在下面寫歌詞。";
     geminiHint.hidden = false;
     announce("請先填感謝邊個，或寫一兩句起點，再複製提示。也可以跳過 Gemini，直接寫歌詞。");
     return;
