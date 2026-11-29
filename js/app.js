@@ -89,6 +89,10 @@ const lyricsInput = document.getElementById("lyrics");
 const instrumentExtraInput = document.getElementById("instrument-extra");
 const moodExtraInput = document.getElementById("mood-extra");
 const emphasisInput = document.getElementById("emphasis");
+const thanksInput = document.getElementById("thanks-to");
+const seedInput = document.getElementById("seed-lines");
+const geminiHint = document.getElementById("gemini-hint");
+const copyGeminiBtn = document.getElementById("copy-gemini");
 const lineCount = document.getElementById("line-count");
 const lyricsReady = document.getElementById("lyrics-ready");
 const instrumentCount = document.getElementById("instrument-count");
@@ -110,7 +114,14 @@ let resetArmed = false;
 let resetTimer = 0;
 
 const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-const textFieldIds = new Set(["lyrics", "instrument-extra", "mood-extra", "emphasis"]);
+const textFieldIds = new Set([
+  "lyrics",
+  "instrument-extra",
+  "mood-extra",
+  "emphasis",
+  "thanks-to",
+  "seed-lines",
+]);
 
 function announce(message) {
   live.textContent = "";
@@ -138,9 +149,16 @@ function readState() {
     moodExtra: moodExtraInput.value,
     language: checkedValue("language"),
     vocal: checkedValue("vocal"),
+    thanksTo: thanksInput.value,
+    seedLines: seedInput.value,
     lyrics: lyricsInput.value,
     emphasis: emphasisInput.value,
   };
+}
+
+function lyricSource(state) {
+  if (state.lyrics.trim()) return state.lyrics;
+  return state.seedLines;
 }
 
 function validityOf(state) {
@@ -152,8 +170,23 @@ function validityOf(state) {
     state.moods.length > 0 || state.moodExtra.trim().length > 0,
     Boolean(state.language),
     Boolean(state.vocal),
-    state.lyrics.trim().length > 0,
+    lyricSource(state).trim().length > 0,
   ];
+}
+
+function buildGeminiPrompt(state) {
+  const lang = state.language === "cmn" ? "普通話" : "廣東話";
+  const who = state.thanksTo.trim();
+  const seed = state.seedLines.trim().replace(/\s*\n\s*/g, " ");
+  let prompt = `請用${lang}寫 3 至 4 句歌詞，主題是感謝屋企人`;
+  if (who) prompt += `，對象是${who}`;
+  prompt += "。";
+  if (seed) {
+    prompt += `請以學生已寫的內容為基礎並加以完成，但保留原意：「${seed}」。`;
+  }
+  prompt +=
+    "語氣真誠、淺白，適合親子場合，不要髒話，也不要寫成愛情歌。每句長度盡量相若，像可以唱出來的歌詞。不要解釋，不要加標題或編號，只輸出歌詞本身。";
+  return prompt;
 }
 
 function currentIndex(flags) {
@@ -268,7 +301,7 @@ function updateResult(state, flags) {
     return;
   }
   latestStyle = buildStyle(state);
-  latestLyrics = buildLyrics(state.lyrics);
+  latestLyrics = buildLyrics(lyricSource(state));
   styleOut.textContent = latestStyle;
   lyricsOut.textContent = latestLyrics;
 }
@@ -310,7 +343,7 @@ function update(options = {}) {
 
   paintSelections();
   paintInstrumentSummary(state);
-  lineCount.textContent = lineCountMessage(lyricLineCount(state.lyrics));
+  lineCount.textContent = lineCountMessage(lyricLineCount(lyricSource(state)));
   updateResult(state, flags);
   updateStepper(current);
 
@@ -374,6 +407,8 @@ function restore() {
   if (typeof data.moodExtra === "string") moodExtraInput.value = data.moodExtra;
   if (typeof data.language === "string") check("language", data.language);
   if (typeof data.vocal === "string") check("vocal", data.vocal);
+  if (typeof data.thanksTo === "string") thanksInput.value = data.thanksTo;
+  if (typeof data.seedLines === "string") seedInput.value = data.seedLines;
   if (typeof data.lyrics === "string") lyricsInput.value = data.lyrics;
   if (typeof data.emphasis === "string") emphasisInput.value = data.emphasis;
 }
@@ -441,6 +476,8 @@ function resetAll() {
       input.checked = false;
     });
   lyricsInput.value = "";
+  thanksInput.value = "";
+  seedInput.value = "";
   instrumentExtraInput.value = "";
   moodExtraInput.value = "";
   emphasisInput.value = "";
@@ -458,11 +495,34 @@ document.querySelectorAll('input[type="radio"], input[type="checkbox"]').forEach
   input.addEventListener("change", () => update());
 });
 
-[lyricsInput, instrumentExtraInput, moodExtraInput, emphasisInput].forEach((field) => {
-  field.addEventListener("input", () => update());
+[lyricsInput, instrumentExtraInput, moodExtraInput, emphasisInput, thanksInput, seedInput].forEach(
+  (field) => {
+    field.addEventListener("input", () => {
+      if (field === thanksInput || field === seedInput) geminiHint.hidden = true;
+      update();
+    });
+  }
+);
+
+copyGeminiBtn.addEventListener("click", async () => {
+  const state = readState();
+  if (!state.thanksTo.trim() && !state.seedLines.trim()) {
+    geminiHint.hidden = false;
+    announce("請先填感謝邊個，或寫一兩句起點，再複製提示。也可以跳過 Gemini，直接寫歌詞。");
+    return;
+  }
+  geminiHint.hidden = true;
+  const prompt = buildGeminiPrompt(state);
+  try {
+    await copyText(prompt);
+    showCopied(copyGeminiBtn);
+    announce("已複製 Gemini 寫詞提示");
+  } catch (err) {
+    announce("未能自動複製，請再試一次");
+  }
 });
 
-document.querySelectorAll(".copy-btn").forEach((button) => {
+document.querySelectorAll(".copy-btn[data-target]").forEach((button) => {
   button.addEventListener("click", () => {
     onCopy(button);
   });

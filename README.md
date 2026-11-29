@@ -14,7 +14,7 @@ python3 -m http.server 8741
 
 然後打開 <http://127.0.0.1:8741>。
 
-歌種旁的 YouTube 會在新分頁打開官方影片，需要網絡。這些例子只供聆聽，不會寫進 Style。
+歌種旁的 YouTube 會在新分頁打開官方影片，需要網絡。這些例子只供聆聽，不會寫進 Style。歌詞一步可以複製一段提示到 [Gemini](https://gemini.google.com)，再把寫好的句子貼回來。網站不會呼叫 Gemini，也沒有 API 金鑰。
 
 ## 發佈到 GitHub Pages
 

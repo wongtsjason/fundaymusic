@@ -594,6 +594,44 @@ textarea:focus,
   color: #5e564c;
 }
 
+.gemini-steps {
+  margin: 0 0 0.9rem;
+  padding-left: 1.15rem;
+  color: var(--ink-soft);
+  font-size: 0.92rem;
+}
+
+.gemini-steps li + li {
+  margin-top: 0.28rem;
+}
+
+.gemini-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.55rem;
+  margin-top: 0.75rem;
+}
+
+.gemini-actions .copy-btn,
+.gemini-link {
+  flex: 1 1 12rem;
+  justify-content: center;
+  text-align: center;
+}
+
+.gemini-link {
+  display: inline-flex;
+  align-items: center;
+  min-height: 2.75rem;
+  padding: 0.35rem 0.9rem;
+  border-radius: 999px;
+  border: 1.5px solid var(--seal);
+  color: var(--seal-dark);
+  background: #fff;
+  font-weight: 700;
+  text-decoration: none;
+}
+
 .vocal-grid {
   display: grid;
   gap: 0.55rem;
@@ -722,6 +760,7 @@ h3 {
 .chip input:focus-visible + span,
 .tile input:focus-visible + .tile-body,
 .yt-btn:focus-visible,
+.gemini-link:focus-visible,
 .copy-btn:focus-visible,
 .stepper-item:focus-visible,
 .text-btn:focus-visible,
@@ -763,7 +802,8 @@ h3 {
     border-color: var(--seal);
   }
 
-  .yt-btn:hover {
+  .yt-btn:hover,
+  .gemini-link:hover {
     background: var(--seal-soft);
   }
 

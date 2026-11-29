@@ -346,15 +346,53 @@
               <p>寫 3 至 4 句，感謝屋企人。</p>
             </div>
           </div>
-          <label class="field-label" for="lyrics">你的歌詞</label>
-          <p class="field-help" id="lyrics-help">一句一行。貼上工作紙的字也可以。廣東話或普通話都可以。</p>
+          <ol class="gemini-steps">
+            <li>填「感謝邊個」或你的起點，至少一格。</li>
+            <li>複製提示，打開 Gemini 貼上。</li>
+            <li>把 3 至 4 句貼回下面，用自己的話改一次。</li>
+            <li>到結果頁，複製 Style 和 Lyrics 去 Suno Custom。</li>
+          </ol>
+          <label class="field-label" for="thanks-to">感謝邊個</label>
+          <input
+            class="text-input"
+            id="thanks-to"
+            type="text"
+            maxlength="40"
+            autocomplete="off"
+            placeholder="例如：媽媽、爸爸、婆婆"
+          />
+          <label class="field-label extra-label" for="seed-lines">你的起點</label>
+          <p class="field-help" id="seed-help">寫 1 至 2 句，或一件具體的事。這是起點，不是完成的歌。</p>
+          <textarea
+            id="seed-lines"
+            rows="3"
+            spellcheck="false"
+            autocapitalize="off"
+            aria-describedby="seed-help"
+            placeholder="例如：媽媽常常煮飯給我"
+          ></textarea>
+          <div class="gemini-actions">
+            <button type="button" class="copy-btn" id="copy-gemini" data-label="複製 Gemini 寫詞提示">
+              複製 Gemini 寫詞提示
+            </button>
+            <a class="gemini-link" href="https://gemini.google.com" target="_blank" rel="noopener noreferrer">
+              打開 Gemini
+            </a>
+          </div>
+          <p class="quiet-note" id="gemini-hint" hidden>
+            請先填「感謝邊個」或你的起點，再複製提示。也可以跳過 Gemini，直接在下面寫歌詞。
+          </p>
+          <label class="field-label extra-label" for="lyrics">貼回歌詞</label>
+          <p class="field-help" id="lyrics-help">
+            把 Gemini 的 3 至 4 句貼在這裡，用自己的話改一次，再複製去 Suno。不用 Gemini 的話，直接在這裡寫也可以。
+          </p>
           <textarea
             id="lyrics"
             rows="5"
             spellcheck="false"
             autocapitalize="off"
             aria-describedby="lyrics-help"
-            placeholder="寫 3 至 4 句，感謝屋企人。&#10;例如：多謝你每天準備早餐。&#10;用廣東話或普通話都可以。"
+            placeholder="貼上改好的 3 至 4 句。一句一行。"
           ></textarea>
           <p class="line-count" id="line-count" aria-hidden="true">建議寫 3 至 4 行，一句一行。</p>
           <label class="field-label extra-label" for="emphasis">想特別強調的感覺或元素</label>
