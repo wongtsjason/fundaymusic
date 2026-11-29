@@ -178,14 +178,14 @@ function buildGeminiPrompt(state) {
   const lang = state.language === "cmn" ? "普通話" : "廣東話";
   const who = state.thanksTo.trim();
   const seed = state.seedLines.trim().replace(/\s*\n\s*/g, " ");
-  let prompt = `請用${lang}寫 3 至 4 句歌詞，主題是感謝屋企人`;
+  let prompt = `請用${lang}寫一首完整歌曲的歌詞，主題是感謝屋企人`;
   if (who) prompt += `，對象是${who}`;
   prompt += "。";
   if (seed) {
     prompt += `請以學生已寫的內容為基礎並加以完成，但保留原意：「${seed}」。`;
   }
   prompt +=
-    "語氣真誠、淺白，適合親子場合，不要髒話，也不要寫成愛情歌。每句長度盡量相若，像可以唱出來的歌詞。不要解釋，不要加標題或編號，只輸出歌詞本身。";
+    "歌曲需包含主歌和副歌（可再加第二段主歌）。語氣真誠、淺白，適合親子場合，不要髒話，也不要寫成愛情歌。每句長度盡量相若，像可以唱出來的歌詞。不要解釋，不要加標題或編號，只輸出完整歌詞本身。";
   return prompt;
 }
 
@@ -270,10 +270,9 @@ function lyricLineCount(text) {
 }
 
 function lineCountMessage(count) {
-  if (count <= 0) return "建議寫 3 至 4 行，一句一行。";
-  if (count < 3) return `已寫 ${count} 行。可以再寫一兩句。`;
-  if (count <= 4) return `已寫 ${count} 行。可以到下面的結果。`;
-  return `已寫 ${count} 行。3 至 4 行就很夠。`;
+  if (count <= 0) return "貼上完整歌詞，一句一行。主歌和副歌都可以。";
+  if (count < 8) return `已寫 ${count} 行。完整歌曲通常還會再長一點，也可以先到下面的結果。`;
+  return `已寫 ${count} 行。可以到下面的結果。`;
 }
 
 function paintSelections() {
