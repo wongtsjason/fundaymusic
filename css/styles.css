@@ -594,6 +594,29 @@ textarea:focus,
   color: #5e564c;
 }
 
+.brainstorm-list {
+  display: grid;
+  gap: 0.45rem;
+}
+
+.brainstorm-field {
+  display: block;
+  margin-top: 0.35rem;
+}
+
+.brainstorm-field .field-label {
+  margin-bottom: 0;
+}
+
+.field-en {
+  display: block;
+  margin-top: 0.05rem;
+  font-size: 0.78rem;
+  font-weight: 600;
+  letter-spacing: 0;
+  color: var(--ink-soft);
+}
+
 .gemini-steps {
   margin: 0 0 0.9rem;
   padding-left: 1.15rem;

@@ -130,6 +130,7 @@ const moodExtraInput = document.getElementById("mood-extra");
 const emphasisInput = document.getElementById("emphasis");
 const thanksInput = document.getElementById("thanks-to");
 const seedInput = document.getElementById("seed-lines");
+const brainstormInputs = [1, 2, 3].map((n) => document.getElementById(`brainstorm-${n}`));
 const geminiHint = document.getElementById("gemini-hint");
 const copyGeminiBtn = document.getElementById("copy-gemini");
 const lineCount = document.getElementById("line-count");
@@ -160,6 +161,9 @@ const textFieldIds = new Set([
   "emphasis",
   "thanks-to",
   "seed-lines",
+  "brainstorm-1",
+  "brainstorm-2",
+  "brainstorm-3",
 ]);
 
 function announce(message) {
@@ -190,14 +194,20 @@ function readState() {
     vocal: checkedValue("vocal"),
     thanksTo: thanksInput.value,
     seedLines: seedInput.value,
+    brainstormLines: brainstormInputs.map((input) => input.value),
     lyrics: lyricsInput.value,
     emphasis: emphasisInput.value,
   };
 }
 
+function filledBrainstorm(state) {
+  return (state.brainstormLines || []).map((line) => line.trim()).filter(Boolean);
+}
+
 function lyricSource(state) {
   if (state.lyrics.trim()) return state.lyrics;
-  return state.seedLines;
+  if (state.seedLines.trim()) return state.seedLines;
+  return filledBrainstorm(state).join("\n");
 }
 
 function validityOf(state) {
@@ -229,6 +239,7 @@ function buildGeminiPrompt(state) {
   const lang = state.language === "cmn" ? "普通話" : "廣東話";
   const who = state.thanksTo.trim();
   const seed = state.seedLines.trim().replace(/\s*\n\s*/g, " ");
+  const ideas = filledBrainstorm(state);
   const moods = state.moods.map((id) => MOOD_ZH[id]).filter(Boolean);
   const extraMood = state.moodExtra.trim();
   if (extraMood) moods.push(extraMood);
@@ -241,6 +252,10 @@ function buildGeminiPrompt(state) {
   prompt += "。";
   if (seed) {
     prompt += `請以學生已寫的內容為基礎並加以完成，但保留原意：「${seed}」。`;
+  }
+  if (ideas.length) {
+    const quoted = ideas.map((line) => `「${line}」`).join("");
+    prompt += `學生另外寫了這些構思歌詞，請保留原意，並擴寫成主歌和副歌：${quoted}。`;
   }
   prompt += `這首歌的音樂方向是：歌種為${GENRE_ZH[state.genre]}，${TEMPO_ZH[state.tempo]}，氛圍${moods.join("、")}，樂器有${joinZh(instruments)}，${VOCAL_ZH[state.vocal]}，${arrangement}。歌詞的節奏和語氣要配合以上風格。`;
   prompt +=
@@ -467,6 +482,11 @@ function restore() {
   if (typeof data.vocal === "string") check("vocal", data.vocal);
   if (typeof data.thanksTo === "string") thanksInput.value = data.thanksTo;
   if (typeof data.seedLines === "string") seedInput.value = data.seedLines;
+  if (Array.isArray(data.brainstormLines)) {
+    data.brainstormLines.slice(0, 3).forEach((line, index) => {
+      if (typeof line === "string" && brainstormInputs[index]) brainstormInputs[index].value = line;
+    });
+  }
   if (typeof data.lyrics === "string") lyricsInput.value = data.lyrics;
   if (typeof data.emphasis === "string") emphasisInput.value = data.emphasis;
 }
@@ -536,6 +556,9 @@ function resetAll() {
   lyricsInput.value = "";
   thanksInput.value = "";
   seedInput.value = "";
+  brainstormInputs.forEach((input) => {
+    input.value = "";
+  });
   instrumentExtraInput.value = "";
   moodExtraInput.value = "";
   emphasisInput.value = "";
@@ -553,10 +576,12 @@ document.querySelectorAll('input[type="radio"], input[type="checkbox"]').forEach
   input.addEventListener("change", () => update());
 });
 
-[lyricsInput, instrumentExtraInput, moodExtraInput, emphasisInput, thanksInput, seedInput].forEach(
+[lyricsInput, instrumentExtraInput, moodExtraInput, emphasisInput, thanksInput, seedInput, ...brainstormInputs].forEach(
   (field) => {
     field.addEventListener("input", () => {
-      if (field === thanksInput || field === seedInput) geminiHint.hidden = true;
+      if (field === thanksInput || field === seedInput || brainstormInputs.includes(field)) {
+        geminiHint.hidden = true;
+      }
       update();
     });
   }
@@ -571,11 +596,11 @@ copyGeminiBtn.addEventListener("click", async () => {
     announce("請先完成前面的音樂選擇，再複製 Gemini 提示。");
     return;
   }
-  if (!state.thanksTo.trim() && !state.seedLines.trim()) {
+  if (!state.thanksTo.trim() && !state.seedLines.trim() && filledBrainstorm(state).length === 0) {
     geminiHint.textContent =
-      "請先填「感謝邊個」或你的起點，再複製提示。也可以跳過 Gemini，直接在下面寫歌詞。";
+      "請先填「感謝邊個」、你的起點，或至少一句構思歌詞，再複製提示。也可以跳過 Gemini，直接在下面寫歌詞。";
     geminiHint.hidden = false;
-    announce("請先填感謝邊個，或寫一兩句起點，再複製提示。也可以跳過 Gemini，直接寫歌詞。");
+    announce("請先寫一點內容，再複製提示。也可以跳過 Gemini，直接寫歌詞。");
     return;
   }
   geminiHint.hidden = true;
